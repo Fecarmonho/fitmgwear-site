@@ -320,6 +320,17 @@
           object-position: 65% top;
         }
       }
+
+      /* Vídeo do carrossel — some por padrão; o JS mostra e troca o src só
+         quando o slide tiver vídeo cadastrado (fica escondido senão). */
+      .slide-video {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: none;
+      }
       /* Overlay gradient on top of photo */
       .carousel-slide::after {
         content: "";
@@ -2326,6 +2337,7 @@
               alt="FIT MG WEAR - foto 1"
               class="slide-photo slide-photo-1"
             />
+            <video class="slide-video" muted loop playsinline></video>
             <div class="slide-content">
               <div class="slide-badge">
                 <span class="slide-badge-dot"></span>Nova Coleção 2026
@@ -2350,6 +2362,7 @@
               alt="FIT MG WEAR - foto 2"
               class="slide-photo slide-photo-2"
             />
+            <video class="slide-video" muted loop playsinline></video>
             <div class="slide-content">
               <div class="slide-badge">
                 <span class="slide-badge-dot"></span>Conjuntos Exclusivos
@@ -2376,6 +2389,7 @@
               alt="FIT MG WEAR - foto 3"
               class="slide-photo slide-photo-3"
             />
+            <video class="slide-video" muted loop playsinline></video>
             <div class="slide-content">
               <div class="slide-badge"></div>
               <h1 class="slide-title">
@@ -2398,6 +2412,7 @@
               alt="FIT MG WEAR - foto 4"
               class="slide-photo slide-photo-4"
             />
+            <video class="slide-video" muted loop playsinline></video>
             <div class="slide-content">
               <div class="slide-badge">
                 <span class="slide-badge-dot"></span>Estilo & Conforto
@@ -2424,6 +2439,7 @@
               alt="FIT MG WEAR - foto 5"
               class="slide-photo slide-photo-5"
             />
+            <video class="slide-video" muted loop playsinline></video>
             <div class="slide-content">
               <div class="slide-badge">
                 <span class="slide-badge-dot"></span>Sorocaba · Votorantim ·
@@ -3488,11 +3504,30 @@
       // Gerenciadas pela dona no ERP (tela "Fotos do Site"). Enquanto não houver
       // foto cadastrada, o site mantém as imagens locais da pasta img/ como fallback.
       function aplicarFotosSite(fotos) {
-        // Carrossel: ordem 1..5 corresponde aos 5 slides do topo
-        const slides = document.querySelectorAll(".carousel-slide img.slide-photo");
-        fotos.filter(f => f.tipo === "carrossel" && f.imagem).forEach(f => {
-          const img = slides[(f.ordem || 0) - 1];
-          if (img) img.src = f.imagem;
+        // Carrossel: ordem 1..5 corresponde aos 5 slides do topo. Cada slot
+        // pode ter foto ou vídeo — vídeo tem prioridade quando os dois
+        // existem (fica como prévia no ERP enquanto ele carrega no site).
+        const imgs = document.querySelectorAll(".carousel-slide img.slide-photo");
+        const videos = document.querySelectorAll(".carousel-slide video.slide-video");
+        fotos.filter(f => f.tipo === "carrossel" && (f.imagem || f.videoUrl)).forEach(f => {
+          const i = (f.ordem || 0) - 1;
+          const img = imgs[i];
+          const video = videos[i];
+          if (!img || !video) return;
+          if (f.videoUrl) {
+            if (video.getAttribute("src") !== f.videoUrl) {
+              video.src = f.videoUrl;
+              video.play().catch(() => {});
+            }
+            video.style.display = "block";
+            img.style.display = "none";
+          } else if (f.imagem) {
+            video.pause();
+            video.removeAttribute("src");
+            video.style.display = "none";
+            img.style.display = "block";
+            img.src = f.imagem;
+          }
         });
 
         // Foto da dona: seção "Nossa História"

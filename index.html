@@ -3010,6 +3010,18 @@
         let autoTimer, progressTimer;
         const DURATION = 5000;
 
+        // Um slide com video precisa durar o video inteiro. Antes todo slide
+        // ganhava 5s fixos, entao um video de 14s era cortado aos 5s e, como
+        // o <video> nunca era reiniciado, na volta do carrossel ele aparecia
+        // num ponto aleatorio. Agora cada slide pede o seu proprio tempo.
+        function duracaoDoSlide(idx) {
+          const v = slides[idx].querySelector("video.slide-video");
+          if (v && v.getAttribute("src") && isFinite(v.duration) && v.duration > 0) {
+            return Math.round(v.duration * 1000);
+          }
+          return DURATION;
+        }
+
         function goTo(idx) {
           slides[current].classList.remove("active");
           dots[current].classList.remove("active");
@@ -3017,25 +3029,53 @@
           slides[current].classList.add("active");
           dots[current].classList.add("active");
           track.style.transform = `translateX(-${current * 100}%)`;
-          resetProgress();
+
+          // O video do slide que entra sempre recomeca do zero, para que a
+          // cliente veja a peca desde o primeiro quadro.
+          const vid = slides[current].querySelector("video.slide-video");
+          if (vid && vid.getAttribute("src")) {
+            try {
+              vid.currentTime = 0;
+              const p = vid.play();
+              if (p && p.catch) p.catch(() => {});
+            } catch (e) {}
+          }
+
+          resetProgress(duracaoDoSlide(current));
+          startAuto();
         }
 
-        function resetProgress() {
+        function resetProgress(ms) {
+          const total = ms || DURATION;
           clearInterval(progressTimer);
           progress.style.transition = "none";
           progress.style.width = "0%";
           requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-              progress.style.transition = `width ${DURATION}ms linear`;
+              progress.style.transition = `width ${total}ms linear`;
               progress.style.width = "100%";
             });
           });
         }
 
         function startAuto() {
-          clearInterval(autoTimer);
-          autoTimer = setInterval(() => goTo(current + 1), DURATION);
+          clearTimeout(autoTimer);
+          autoTimer = setTimeout(() => goTo(current + 1), duracaoDoSlide(current));
         }
+
+        // O ERP troca o video depois que a pagina ja carregou, e a duracao so
+        // fica conhecida quando os metadados chegam. Se isso acontecer com o
+        // slide no ar, reagenda com o tempo certo.
+        slides.forEach((s, i) => {
+          const v = s.querySelector("video.slide-video");
+          if (!v) return;
+          v.addEventListener("loadedmetadata", () => {
+            if (i === current) {
+              resetProgress(duracaoDoSlide(i));
+              startAuto();
+            }
+          });
+        });
 
         document.getElementById("cNext").addEventListener("click", () => {
           goTo(current + 1);

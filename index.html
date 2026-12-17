@@ -1567,7 +1567,16 @@
         }
         .hero-carousel {
           height: 68vh;
-          min-height: 440px;
+          min-height: 540px;
+        }
+        /* O nav e position:fixed e fica por cima do hero. Em tela curta
+           (navegador do Instagram, celular pequeno) o conteudo centralizado
+           subia o bastante para o selo entrar embaixo do menu. O padding
+           reserva a faixa do nav, entao o conteudo centraliza no espaco que
+           sobra em vez de centralizar no hero inteiro. */
+        .carousel-slide {
+          padding-top: 70px;
+          padding-bottom: 52px;
         }
         .slide-content {
           padding: 0 20px;
